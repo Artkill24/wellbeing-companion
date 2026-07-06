@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wellbeing Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #eef3f0;
+      --surface: #fbfcfb;
+      --ink: #223029;
+      --muted: #5c6e64;
+      --sage: #6b8f7d;
+      --mist: #dce6e0;
+      --apricot: #e8a87c;
+      --coral: #e58c7d;
+      --fresh: #7fb287;
+      --radius: 20px;
+      --shadow: 0 12px 40px -18px rgba(34, 48, 41, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Nunito", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, #e3ede8 0%, transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, #e7efe9 0%, transparent 55%),
+        var(--canvas);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+
+    header { margin-bottom: 2.25rem; }
+    .mark {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em;
+    }
+    .mark .dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: conic-gradient(from 220deg, var(--fresh), var(--sage), var(--apricot), var(--fresh));
+    }
+    header h1 {
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      font-weight: 800; letter-spacing: -0.02em;
+      margin: 1.1rem 0 0.35rem;
+    }
+    header p { color: var(--muted); margin: 0; max-width: 46ch; font-size: 1.02rem; }
+
+    .grid {
+      display: grid; gap: 1.25rem;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--mist);
+      border-radius: var(--radius);
+      padding: 1.6rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 1.2rem; font-size: 1.15rem; font-weight: 700; }
+
+    .field { margin-bottom: 1.35rem; }
+    .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+    .field label { font-weight: 700; font-size: 0.95rem; }
+    .field .val {
+      font-weight: 800; font-size: 0.9rem; color: var(--sage);
+      background: #eaf1ec; padding: 0.1rem 0.55rem; border-radius: 999px;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.15rem 0 0; }
+
+    input[type="range"] {
+      width: 100%; height: 6px; border-radius: 999px; appearance: none;
+      background: linear-gradient(90deg, var(--sage), var(--mist));
+      outline: none; margin: 0.35rem 0 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--surface); border: 3px solid var(--sage); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(34,48,41,0.25);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--surface); border: 3px solid var(--sage); cursor: pointer;
+    }
+
+    input[type="number"], textarea {
+      width: 100%; font-family: inherit; font-size: 0.98rem; color: var(--ink);
+      background: #f6faf7; border: 1px solid var(--mist); border-radius: 12px;
+      padding: 0.65rem 0.8rem; resize: vertical;
+    }
+    textarea { min-height: 52px; }
+    input:focus-visible, textarea:focus-visible, button:focus-visible {
+      outline: 3px solid var(--apricot); outline-offset: 2px;
+    }
+
+    .cta {
+      width: 100%; margin-top: 0.4rem; cursor: pointer;
+      font-family: inherit; font-weight: 800; font-size: 1rem; color: #fff;
+      background: var(--ink); border: none; border-radius: 14px; padding: 0.9rem 1rem;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    .cta:hover { background: #2c3d34; transform: translateY(-1px); }
+
+    /* Result panel */
+    .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .ring-wrap { position: relative; width: 150px; height: 150px; }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--mist); stroke-width: 12; }
+    .ring-fg {
+      fill: none; stroke-width: 12; stroke-linecap: round;
+      stroke-dasharray: 326.7; stroke-dashoffset: 326.7;
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .ring-num {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .ring-num strong { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; }
+    .ring-num span { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .band {
+      margin: 1rem 0 0.25rem; font-weight: 800; font-size: 1.2rem; text-transform: capitalize;
+    }
+    .band-note { color: var(--muted); font-size: 0.92rem; margin: 0; }
+
+    .suggestions { width: 100%; margin-top: 1.5rem; text-align: left; }
+    .suggestion {
+      border: 1px solid var(--mist); border-left: 4px solid var(--sage);
+      border-radius: 12px; padding: 0.8rem 0.95rem; margin-bottom: 0.7rem;
+      background: #f8fbf9;
+    }
+    .suggestion.support { border-left-color: var(--apricot); background: #fdf6ef; }
+    .suggestion h3 { margin: 0 0 0.2rem; font-size: 0.95rem; font-weight: 800; }
+    .suggestion p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+    .empty { color: var(--muted); padding: 2rem 0.5rem; text-align: center; }
+    .empty .ring-wrap { opacity: 0.5; margin: 0 auto 1rem; }
+
+    /* Resources */
+    .resources { margin-top: 1.25rem; }
+    .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    @media (max-width: 720px) { .res-grid { grid-template-columns: 1fr; } }
+    .res {
+      border: 1px solid var(--mist); border-radius: 12px; padding: 0.85rem 1rem; background: #f8fbf9;
+    }
+    .res h3 { margin: 0 0 0.2rem; font-size: 0.92rem; font-weight: 800; }
+    .res p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+
+    footer {
+      margin-top: 2rem; text-align: center; color: var(--muted);
+      font-size: 0.82rem; max-width: 60ch; margin-left: auto; margin-right: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ring-fg { transition: none; }
+      .cta { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark"><span class="dot"></span> Wellbeing Companion</div>
+      <h1>How are you, really?</h1>
+      <p>A one-minute daily check-in for your mental wellbeing. Log how you feel, notice your patterns, and get a gentle nudge toward looking after yourself.</p>
+    </header>
+
+    <div class="grid">
+      <!-- Check-in form -->
+      <section class="card">
+        <h2>Today's check-in</h2>
+
+        <div class="field">
+          <div class="field-head"><label for="mood">Mood</label><span class="val" id="mood-val">3</span></div>
+          <input type="range" id="mood" min="1" max="5" step="1" value="3" />
+          <p class="hint">1 = very low · 5 = very good</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="energy">Energy</label><span class="val" id="energy-val">3</span></div>
+          <input type="range" id="energy" min="1" max="5" step="1" value="3" />
+          <p class="hint">1 = drained · 5 = energised</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="stress">Stress</label><span class="val" id="stress-val">3</span></div>
+          <input type="range" id="stress" min="1" max="5" step="1" value="3" />
+          <p class="hint">1 = calm · 5 = overwhelmed</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="sleep">Sleep last night</label><span class="val" id="sleep-val">7.5 h</span></div>
+          <input type="number" id="sleep" min="0" max="24" step="0.5" value="7.5" />
+        </div>
+
+        <div class="field">
+          <label for="note">A note about today <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <textarea id="note" placeholder="What's on your mind?"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="gratitude">One thing you're grateful for <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <textarea id="gratitude" placeholder="Even something small counts."></textarea>
+        </div>
+
+        <button class="cta" id="submit">Log today's check-in</button>
+      </section>
+
+      <!-- Result -->
+      <section class="card">
+        <h2>Your wellbeing read</h2>
+        <div id="result">
+          <div class="empty">
+            <div class="ring-wrap">
+              <svg width="150" height="150" viewBox="0 0 150 150">
+                <circle class="ring-bg" cx="75" cy="75" r="52"></circle>
+              </svg>
+            </div>
+            <p>Log a check-in to see your read and a few suggestions.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Resources -->
+    <section class="card resources">
+      <h2>A small toolkit</h2>
+      <div class="res-grid" id="resources"></div>
+    </section>
+
+    <footer>
+      Wellbeing Companion is a supportive tool, not a medical device or a substitute for professional care.
+      If you're going through a hard time, please reach out to someone you trust or a qualified professional.
+    </footer>
+  </div>
+
+  <script>
+    const BAND_COLOR = {
+      thriving: getVar("--fresh"),
+      steady: getVar("--sage"),
+      low: getVar("--apricot"),
+      struggling: getVar("--coral"),
+    };
+    const BAND_NOTE = {
+      thriving: "You're in a good place today. Enjoy it and keep it up.",
+      steady: "A steady day. Small habits keep you here.",
+      low: "A lighter day. Be gentle with yourself.",
+      struggling: "A hard day. You showed up anyway — that matters.",
+    };
+    const CIRC = 326.7;
+
+    function getVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // Live slider values
+    for (const id of ["mood", "energy", "stress"]) {
+      const input = document.getElementById(id);
+      const out = document.getElementById(id + "-val");
+      input.addEventListener("input", () => (out.textContent = input.value));
+    }
+    const sleep = document.getElementById("sleep");
+    sleep.addEventListener("input", () => {
+      document.getElementById("sleep-val").textContent = (sleep.value || 0) + " h";
+    });
+
+    document.getElementById("submit").addEventListener("click", submitCheckin);
+
+    async function submitCheckin() {
+      const payload = {
+        mood: Number(document.getElementById("mood").value),
+        energy: Number(document.getElementById("energy").value),
+        stress: Number(document.getElementById("stress").value),
+        sleep_hours: Number(document.getElementById("sleep").value),
+        note: document.getElementById("note").value || null,
+        gratitude: document.getElementById("gratitude").value || null,
+      };
+
+      try {
+        const res = await fetch("/api/checkins", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Request failed");
+        renderResult(await res.json());
+      } catch (err) {
+        document.getElementById("result").innerHTML =
+          '<div class="empty"><p>Something went wrong saving your check-in. Please try again.</p></div>';
+      }
+    }
+
+    function renderResult(data) {
+      const { checkin, suggestions } = data;
+      const color = BAND_COLOR[checkin.band] || getVar("--sage");
+      const offset = CIRC - (checkin.wellbeing_index / 100) * CIRC;
+
+      const cards = suggestions
+        .map(
+          (s) => `
+        <div class="suggestion ${s.category === "support" ? "support" : ""}">
+          <h3>${escapeHtml(s.title)}</h3>
+          <p>${escapeHtml(s.message)}</p>
+        </div>`
+        )
+        .join("");
+
+      document.getElementById("result").innerHTML = `
+        <div class="result">
+          <div class="ring-wrap">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle class="ring-bg" cx="75" cy="75" r="52"></circle>
+              <circle class="ring-fg" cx="75" cy="75" r="52" style="stroke:${color}"></circle>
+            </svg>
+            <div class="ring-num"><strong>${checkin.wellbeing_index}</strong><span>index</span></div>
+          </div>
+          <p class="band" style="color:${color}">${checkin.band}</p>
+          <p class="band-note">${BAND_NOTE[checkin.band] || ""}</p>
+          <div class="suggestions">${cards}</div>
+        </div>`;
+
+      // Trigger the ring animation after paint.
+      requestAnimationFrame(() => {
+        const fg = document.querySelector(".ring-fg");
+        if (fg) fg.style.strokeDashoffset = offset;
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    async function loadResources() {
+      try {
+        const res = await fetch("/api/resources");
+        const data = await res.json();
+        const items = [...data.breathing, ...data.grounding];
+        document.getElementById("resources").innerHTML = items
+          .map(
+            (i) => `<div class="res"><h3>${escapeHtml(i.name)}</h3><p>${escapeHtml(i.how)}</p></div>`
+          )
+          .join("");
+      } catch (err) {
+        /* resources are a nice-to-have; fail quietly */
+      }
+    }
+
+    loadResources();
+  </script>
+</body>
+</html>
